@@ -38,6 +38,20 @@ public class PathUtilsTests : TestBase {
     #region 路径处理
 
     [Test]
+    public async Task GetNonConflictingPath_跳过同名目录和文件() {
+        string root = Path.Combine(Path.GetTempPath(), $"{nameof(PathUtilsTests)}-{Guid.NewGuid():N}");
+        string path = Path.Combine(root, "Pack 1.2");
+        try {
+            await Assert.That(PathUtils.GetNonConflictingPath(path)).IsEqualTo(path);
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path + " (2)", "");
+            await Assert.That(PathUtils.GetNonConflictingPath(path)).IsEqualTo(path + " (3)");
+        } finally {
+            DirectoryUtils.Delete(root);
+        }
+    }
+
+    [Test]
     [Arguments(@"\\?\C:\foo\bar.txt", @"\\?\C:\foo")]
     [Arguments(@"C:\foo\extra/bar.txt", @"C:\foo\extra")]
     [Arguments(@"C:\foo/extra/bar.txt", @"C:\foo/extra")]
