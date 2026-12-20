@@ -144,6 +144,18 @@ public static class PathUtils {
     #region 路径处理
 
     /// <summary>
+    /// 获取一个未被占用的路径。若原路径已存在，则在末尾依次追加 (2)、(3) 等编号，直到找到可用路径。
+    /// </summary>
+    public static string GetNonConflictingPath(string path) {
+        path = RemoveSlashSuffix(path);
+        string candidate = path;
+        for (int index = 2; DirectoryUtils.Exists(candidate) || FileUtils.Exists(candidate); index++) {
+            candidate = $"{path} ({index})";
+        }
+        return candidate;
+    }
+
+    /// <summary>
     /// 去除路径的最后一级，并移除末尾的分隔符。
     /// <code>
     /// "C:\foo\bar.txt" → "C:\foo"
