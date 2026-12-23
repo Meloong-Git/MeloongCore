@@ -56,10 +56,12 @@ public static class ModernTooltipService {
 
     // 常量
     private const double closedScale = 0.97;
-    private const int shadowRadius = 18, contentMaxWidth = 676;
+    private const int shadowRadius = 16, contentMaxWidth = 676;
     private static readonly Thickness contentMargin = new(12, 11, 12, 8);
-    private static readonly Brush backgroundBrush = new SolidColorBrush(Colors.White);
-    private static readonly Brush borderBrush = new SolidColorBrush(Color.FromRgb(0xD6, 0xD6, 0xD6));
+    private static readonly Brush backgroundBrush = new LinearGradientBrush(Colors.White, Color.FromRgb(254, 254, 254), new Point(0, 0), new Point(0, 1.5)) {
+        MappingMode = BrushMappingMode.Absolute
+    };
+    private static readonly Brush borderBrush = new SolidColorBrush(Color.FromRgb(212, 215, 219));
     private static readonly Brush foregroundBrush = new SolidColorBrush(Color.FromRgb(0x52, 0x52, 0x52));
     private static readonly DependencyPropertyDescriptor toolTipPropertyDescriptor =
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.ToolTipProperty, typeof(FrameworkElement));
@@ -314,13 +316,13 @@ public static class ModernTooltipService {
         if (popup is null) {
             popupScale = new ScaleTransform(closedScale, closedScale);
             popupCard = new Border {
-                Background = backgroundBrush, BorderBrush = borderBrush, BorderThickness = new(1),
-                CornerRadius = new(8), MaxWidth = 700, SnapsToDevicePixels = true, UseLayoutRounding = true,
+                Background = backgroundBrush, BorderBrush = borderBrush,
+                CornerRadius = new(10), MaxWidth = 700, SnapsToDevicePixels = true, UseLayoutRounding = true,
                 RenderTransform = popupScale, RenderTransformOrigin = new(0, 0),
-                Effect = new DropShadowEffect { Opacity = 0.15, BlurRadius = shadowRadius, ShadowDepth = 0, Color = Colors.Black }
+                Effect = new DropShadowEffect { Opacity = 0.12, BlurRadius = shadowRadius, Direction = 270, ShadowDepth = 2 }
             };
 
-            var root = new Grid { Margin = new(shadowRadius + 1), SnapsToDevicePixels = true, UseLayoutRounding = true };
+            var root = new Grid { Margin = new(19), SnapsToDevicePixels = true, UseLayoutRounding = true };
             root.Children.Add(popupCard);
 
             popup = new Popup {
@@ -335,7 +337,9 @@ public static class ModernTooltipService {
         UpdateContent(owner, content!, sourceToolTip);
 
         animationToken++;
-        popupCard!.Opacity = 0;
+        popupCard!.BorderThickness = new(1 / VisualTreeHelper.GetDpi(owner).DpiScaleX);
+        ((DropShadowEffect) popupCard.Effect).Color = (owner.TryFindResource("ToolTipShadowBrush") as SolidColorBrush)?.Color ?? Colors.Black;
+        popupCard.Opacity = 0;
         popupScale!.ScaleX = closedScale;
         popupScale.ScaleY = closedScale;
         popup.IsOpen = true;
