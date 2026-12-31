@@ -27,9 +27,6 @@ public static class ModernTooltipService {
     /// 全局启用现代 Tooltip。启用后会接管所有 <see cref="FrameworkElement.ToolTip"/>。
     /// </summary>
     internal static void Init() {
-        if (initialized) return;
-        initialized = true;
-
         EventManager.RegisterClassHandler(typeof(FrameworkElement), UIElement.MouseEnterEvent, new MouseEventHandler(OnMouseEnter), true);
         EventManager.RegisterClassHandler(typeof(FrameworkElement), UIElement.MouseMoveEvent, new MouseEventHandler(OnMouseMove), true);
         EventManager.RegisterClassHandler(typeof(FrameworkElement), UIElement.MouseLeaveEvent, new MouseEventHandler(OnMouseLeave), true);
@@ -68,7 +65,6 @@ public static class ModernTooltipService {
 
     // 状态字段
     private static readonly DispatcherTimer openTimer = new();
-    private static bool initialized;
     private static int animationToken;
     private static Point lastMousePoint;
     private static Popup? popup;
