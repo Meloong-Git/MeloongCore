@@ -53,6 +53,7 @@ public static class ModernTooltipService {
 
     // 常量
     private const double closedScale = 0.97;
+    private const int cursorOffsetX = 15, cursorOffsetY = 25;
     private const int shadowRadius = 16, contentMaxWidth = 676;
     private static readonly Thickness contentMargin = new(12, 11, 12, 8);
     private static readonly Brush backgroundBrush = new LinearGradientBrush(Colors.White, Color.FromRgb(254, 254, 254), new Point(0, 0), new Point(0, 1.5)) {
@@ -101,7 +102,9 @@ public static class ModernTooltipService {
         if (Mouse.LeftButton == MouseButtonState.Pressed) {
             if (currentOwner is FrameworkElement pressedOwner) {
                 lastMousePoint = Mouse.GetPosition(pressedOwner);
-                if (GetFollowMouse(pressedOwner) && popup is { IsOpen: true }) {
+                if (!IsPointInside(pressedOwner, lastMousePoint)) {
+                    Close(false);
+                } else if (GetFollowMouse(pressedOwner) && popup is { IsOpen: true }) {
                     UpdatePosition(pressedOwner, lastMousePoint);
                 }
             } else if (popup is { IsOpen: true, PlacementTarget: FrameworkElement popupOwner } && GetFollowMouse(popupOwner)) {
@@ -323,7 +326,20 @@ public static class ModernTooltipService {
 
             popup = new Popup {
                 AllowsTransparency = true, IsHitTestVisible = false, StaysOpen = true, PopupAnimation = PopupAnimation.None,
-                Placement = PlacementMode.Relative, Child = root
+                Placement = PlacementMode.Custom, Child = root,
+                // 以光标右下方为起点，靠近屏幕边缘时让 WPF 选择其他象限，避免气泡遮住光标。
+                CustomPopupPlacementCallback = (size, _, _) => {
+                    // WPF 已将 Offset 计入定位原点，回调返回的相对位移使用设备像素。
+                    var dpi = VisualTreeHelper.GetDpi(root);
+                    var left = -(size.Width + 2 * cursorOffsetX) * dpi.DpiScaleX;
+                    var top = -(size.Height + 2 * cursorOffsetY) * dpi.DpiScaleY;
+                    return new[] {
+                        new CustomPopupPlacement(new Point(), PopupPrimaryAxis.Horizontal),
+                        new CustomPopupPlacement(new Point(left, 0), PopupPrimaryAxis.Horizontal),
+                        new CustomPopupPlacement(new Point(0, top), PopupPrimaryAxis.Horizontal),
+                        new CustomPopupPlacement(new Point(left, top), PopupPrimaryAxis.Horizontal)
+                    };
+                }
             };
         }
 
@@ -441,8 +457,8 @@ public static class ModernTooltipService {
 
     private static void UpdatePosition(FrameworkElement owner, Point point) {
         popup!.PlacementTarget = owner;
-        popup.HorizontalOffset = Math.Round(point.X + 15);
-        popup.VerticalOffset = Math.Round(point.Y + 25);
+        popup.HorizontalOffset = Math.Round(point.X + cursorOffsetX);
+        popup.VerticalOffset = Math.Round(point.Y + cursorOffsetY);
     }
 
     private static void Animate(double opacity, double scale, EventHandler? completed) {
